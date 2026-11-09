@@ -1,13 +1,13 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:pharmace/Backend/model/Output/employee_return_model.dart';
 import 'package:pharmace/Backend/model/api_response.dart';
-import 'package:pharmace/Frontend/Employees/data/employee_data.dart';
 import 'package:pharmace/Frontend/Employees/model/employee_model.dart';
 import 'package:pharmace/LocalDB/database.dart';
 import 'package:pharmace/Provider/database_provider.dart';
 import 'package:pharmace/Provider/shop_provider.dart';
 
 import '../Backend/api_service.dart';
+import '../Backend/model/Output/emp_invite.dart';
 
 final employeeProvider = StateNotifierProvider((ref) {
   final currentShopId = ref.watch(selectedShopProvider)?.id;
@@ -31,22 +31,15 @@ class _EmployeeNotifier extends StateNotifier<_EmployeeState> {
     final List<EmployeeTableData> employeesData = await db.employeeDao
         .getAllEmployees(currentShopId);
     final List<EmployeeModel> employees = employeesData.map((e) {
-      final role = RoleEmp.values.firstWhere(
-        (r) => r.name.toLowerCase() == e.role.toLowerCase(),
-        orElse: () => RoleEmp.staff,
-      );
-
       return EmployeeModel(
         id: e.id,
         name: e.name,
         email: e.email,
         phone: '',
-        joinDate: e.createdAt,
-        revenueValue: '0',
-        sales: 0,
-        rating: 0.0,
-        role: role,
-        isActive: true,
+        createdAt: e.createdAt,
+        role: e.role,
+        activeStatus: e.activeStatus ?? true,
+        isFromOwner: e.isFromOwner,
       );
     }).toList();
     state = state.copyWith(allEmployee: employees, filteredEmployee: employees);
@@ -75,7 +68,7 @@ class _EmployeeNotifier extends StateNotifier<_EmployeeState> {
         return item.copyWith(
           name: model.name,
           email: model.email,
-          isActive: model.isActive,
+          activeStatus: model.activeStatus,
           phone: model.phone,
           role: model.role,
         );
@@ -85,13 +78,14 @@ class _EmployeeNotifier extends StateNotifier<_EmployeeState> {
     state = state.copyWith(allEmployee: updateItem);
   }
 
-  void updateEmployeeStatus({
+  Future<void> updateEmployeeStatus({
     required String employeeId,
     required bool isActive,
-  }) {
+  }) async {
+    await db.employeeDao.updateActiveStatus(employeeId, isActive);
     final updatedEmployees = state.allEmployee.map((item) {
       if (item.id == employeeId) {
-        return item.copyWith(isActive: isActive);
+        return item.copyWith(activeStatus: isActive);
       }
 
       return item;
@@ -154,15 +148,15 @@ class _EmployeeNotifier extends StateNotifier<_EmployeeState> {
       return emp;
     }
     if (query == 'manager') {
-      return emp.where((item) => item.role == RoleEmp.manager).toList();
+      return emp.where((item) => item.roleEnum == RoleEmp.manager).toList();
     }
     if (query == 'cashier') {
-      return emp.where((item) => item.role == RoleEmp.cashier).toList();
+      return emp.where((item) => item.roleEnum == RoleEmp.cashier).toList();
     }
     if (query == 'pharmacist') {
-      return emp.where((item) => item.role == RoleEmp.pharmacist).toList();
+      return emp.where((item) => item.roleEnum == RoleEmp.pharmacist).toList();
     } else {
-      return emp.where((item) => item.role == RoleEmp.staff).toList();
+      return emp.where((item) => item.roleEnum == RoleEmp.staff).toList();
     }
   }
 }

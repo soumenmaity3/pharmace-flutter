@@ -4052,6 +4052,36 @@ class $EmployeeTableTable extends EmployeeTable
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _activeStatusMeta = const VerificationMeta(
+    'activeStatus',
+  );
+  @override
+  late final GeneratedColumn<bool> activeStatus = GeneratedColumn<bool>(
+    'active_status',
+    aliasedName,
+    true,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("active_status" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _isLogOutMeta = const VerificationMeta(
+    'isLogOut',
+  );
+  @override
+  late final GeneratedColumn<bool> isLogOut = GeneratedColumn<bool>(
+    'is_log_out',
+    aliasedName,
+    true,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_log_out" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -4071,6 +4101,8 @@ class $EmployeeTableTable extends EmployeeTable
     role,
     isFromOwner,
     shopId,
+    activeStatus,
+    isLogOut,
     createdAt,
   ];
   @override
@@ -4127,6 +4159,21 @@ class $EmployeeTableTable extends EmployeeTable
         shopId.isAcceptableOrUnknown(data['shop_id']!, _shopIdMeta),
       );
     }
+    if (data.containsKey('active_status')) {
+      context.handle(
+        _activeStatusMeta,
+        activeStatus.isAcceptableOrUnknown(
+          data['active_status']!,
+          _activeStatusMeta,
+        ),
+      );
+    }
+    if (data.containsKey('is_log_out')) {
+      context.handle(
+        _isLogOutMeta,
+        isLogOut.isAcceptableOrUnknown(data['is_log_out']!, _isLogOutMeta),
+      );
+    }
     if (data.containsKey('created_at')) {
       context.handle(
         _createdAtMeta,
@@ -4168,6 +4215,14 @@ class $EmployeeTableTable extends EmployeeTable
         DriftSqlType.string,
         data['${effectivePrefix}shop_id'],
       ),
+      activeStatus: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}active_status'],
+      ),
+      isLogOut: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_log_out'],
+      ),
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}created_at'],
@@ -4189,6 +4244,8 @@ class EmployeeTableData extends DataClass
   final String role;
   final bool isFromOwner;
   final String? shopId;
+  final bool? activeStatus;
+  final bool? isLogOut;
   final String createdAt;
   const EmployeeTableData({
     required this.id,
@@ -4197,6 +4254,8 @@ class EmployeeTableData extends DataClass
     required this.role,
     required this.isFromOwner,
     this.shopId,
+    this.activeStatus,
+    this.isLogOut,
     required this.createdAt,
   });
   @override
@@ -4209,6 +4268,12 @@ class EmployeeTableData extends DataClass
     map['is_from_owner'] = Variable<bool>(isFromOwner);
     if (!nullToAbsent || shopId != null) {
       map['shop_id'] = Variable<String>(shopId);
+    }
+    if (!nullToAbsent || activeStatus != null) {
+      map['active_status'] = Variable<bool>(activeStatus);
+    }
+    if (!nullToAbsent || isLogOut != null) {
+      map['is_log_out'] = Variable<bool>(isLogOut);
     }
     map['created_at'] = Variable<String>(createdAt);
     return map;
@@ -4224,6 +4289,12 @@ class EmployeeTableData extends DataClass
       shopId: shopId == null && nullToAbsent
           ? const Value.absent()
           : Value(shopId),
+      activeStatus: activeStatus == null && nullToAbsent
+          ? const Value.absent()
+          : Value(activeStatus),
+      isLogOut: isLogOut == null && nullToAbsent
+          ? const Value.absent()
+          : Value(isLogOut),
       createdAt: Value(createdAt),
     );
   }
@@ -4240,6 +4311,8 @@ class EmployeeTableData extends DataClass
       role: serializer.fromJson<String>(json['role']),
       isFromOwner: serializer.fromJson<bool>(json['isFromOwner']),
       shopId: serializer.fromJson<String?>(json['shopId']),
+      activeStatus: serializer.fromJson<bool?>(json['activeStatus']),
+      isLogOut: serializer.fromJson<bool?>(json['isLogOut']),
       createdAt: serializer.fromJson<String>(json['createdAt']),
     );
   }
@@ -4253,6 +4326,8 @@ class EmployeeTableData extends DataClass
       'role': serializer.toJson<String>(role),
       'isFromOwner': serializer.toJson<bool>(isFromOwner),
       'shopId': serializer.toJson<String?>(shopId),
+      'activeStatus': serializer.toJson<bool?>(activeStatus),
+      'isLogOut': serializer.toJson<bool?>(isLogOut),
       'createdAt': serializer.toJson<String>(createdAt),
     };
   }
@@ -4264,6 +4339,8 @@ class EmployeeTableData extends DataClass
     String? role,
     bool? isFromOwner,
     Value<String?> shopId = const Value.absent(),
+    Value<bool?> activeStatus = const Value.absent(),
+    Value<bool?> isLogOut = const Value.absent(),
     String? createdAt,
   }) => EmployeeTableData(
     id: id ?? this.id,
@@ -4272,6 +4349,8 @@ class EmployeeTableData extends DataClass
     role: role ?? this.role,
     isFromOwner: isFromOwner ?? this.isFromOwner,
     shopId: shopId.present ? shopId.value : this.shopId,
+    activeStatus: activeStatus.present ? activeStatus.value : this.activeStatus,
+    isLogOut: isLogOut.present ? isLogOut.value : this.isLogOut,
     createdAt: createdAt ?? this.createdAt,
   );
   EmployeeTableData copyWithCompanion(EmployeeTableCompanion data) {
@@ -4284,6 +4363,10 @@ class EmployeeTableData extends DataClass
           ? data.isFromOwner.value
           : this.isFromOwner,
       shopId: data.shopId.present ? data.shopId.value : this.shopId,
+      activeStatus: data.activeStatus.present
+          ? data.activeStatus.value
+          : this.activeStatus,
+      isLogOut: data.isLogOut.present ? data.isLogOut.value : this.isLogOut,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
     );
   }
@@ -4297,14 +4380,25 @@ class EmployeeTableData extends DataClass
           ..write('role: $role, ')
           ..write('isFromOwner: $isFromOwner, ')
           ..write('shopId: $shopId, ')
+          ..write('activeStatus: $activeStatus, ')
+          ..write('isLogOut: $isLogOut, ')
           ..write('createdAt: $createdAt')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, name, email, role, isFromOwner, shopId, createdAt);
+  int get hashCode => Object.hash(
+    id,
+    name,
+    email,
+    role,
+    isFromOwner,
+    shopId,
+    activeStatus,
+    isLogOut,
+    createdAt,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -4315,6 +4409,8 @@ class EmployeeTableData extends DataClass
           other.role == this.role &&
           other.isFromOwner == this.isFromOwner &&
           other.shopId == this.shopId &&
+          other.activeStatus == this.activeStatus &&
+          other.isLogOut == this.isLogOut &&
           other.createdAt == this.createdAt);
 }
 
@@ -4325,6 +4421,8 @@ class EmployeeTableCompanion extends UpdateCompanion<EmployeeTableData> {
   final Value<String> role;
   final Value<bool> isFromOwner;
   final Value<String?> shopId;
+  final Value<bool?> activeStatus;
+  final Value<bool?> isLogOut;
   final Value<String> createdAt;
   final Value<int> rowid;
   const EmployeeTableCompanion({
@@ -4334,6 +4432,8 @@ class EmployeeTableCompanion extends UpdateCompanion<EmployeeTableData> {
     this.role = const Value.absent(),
     this.isFromOwner = const Value.absent(),
     this.shopId = const Value.absent(),
+    this.activeStatus = const Value.absent(),
+    this.isLogOut = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
@@ -4344,6 +4444,8 @@ class EmployeeTableCompanion extends UpdateCompanion<EmployeeTableData> {
     this.role = const Value.absent(),
     this.isFromOwner = const Value.absent(),
     this.shopId = const Value.absent(),
+    this.activeStatus = const Value.absent(),
+    this.isLogOut = const Value.absent(),
     required String createdAt,
     this.rowid = const Value.absent(),
   }) : id = Value(id),
@@ -4357,6 +4459,8 @@ class EmployeeTableCompanion extends UpdateCompanion<EmployeeTableData> {
     Expression<String>? role,
     Expression<bool>? isFromOwner,
     Expression<String>? shopId,
+    Expression<bool>? activeStatus,
+    Expression<bool>? isLogOut,
     Expression<String>? createdAt,
     Expression<int>? rowid,
   }) {
@@ -4367,6 +4471,8 @@ class EmployeeTableCompanion extends UpdateCompanion<EmployeeTableData> {
       if (role != null) 'role': role,
       if (isFromOwner != null) 'is_from_owner': isFromOwner,
       if (shopId != null) 'shop_id': shopId,
+      if (activeStatus != null) 'active_status': activeStatus,
+      if (isLogOut != null) 'is_log_out': isLogOut,
       if (createdAt != null) 'created_at': createdAt,
       if (rowid != null) 'rowid': rowid,
     });
@@ -4379,6 +4485,8 @@ class EmployeeTableCompanion extends UpdateCompanion<EmployeeTableData> {
     Value<String>? role,
     Value<bool>? isFromOwner,
     Value<String?>? shopId,
+    Value<bool?>? activeStatus,
+    Value<bool?>? isLogOut,
     Value<String>? createdAt,
     Value<int>? rowid,
   }) {
@@ -4389,6 +4497,8 @@ class EmployeeTableCompanion extends UpdateCompanion<EmployeeTableData> {
       role: role ?? this.role,
       isFromOwner: isFromOwner ?? this.isFromOwner,
       shopId: shopId ?? this.shopId,
+      activeStatus: activeStatus ?? this.activeStatus,
+      isLogOut: isLogOut ?? this.isLogOut,
       createdAt: createdAt ?? this.createdAt,
       rowid: rowid ?? this.rowid,
     );
@@ -4415,6 +4525,12 @@ class EmployeeTableCompanion extends UpdateCompanion<EmployeeTableData> {
     if (shopId.present) {
       map['shop_id'] = Variable<String>(shopId.value);
     }
+    if (activeStatus.present) {
+      map['active_status'] = Variable<bool>(activeStatus.value);
+    }
+    if (isLogOut.present) {
+      map['is_log_out'] = Variable<bool>(isLogOut.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<String>(createdAt.value);
     }
@@ -4433,6 +4549,8 @@ class EmployeeTableCompanion extends UpdateCompanion<EmployeeTableData> {
           ..write('role: $role, ')
           ..write('isFromOwner: $isFromOwner, ')
           ..write('shopId: $shopId, ')
+          ..write('activeStatus: $activeStatus, ')
+          ..write('isLogOut: $isLogOut, ')
           ..write('createdAt: $createdAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
@@ -6630,6 +6748,8 @@ typedef $$EmployeeTableTableCreateCompanionBuilder =
       Value<String> role,
       Value<bool> isFromOwner,
       Value<String?> shopId,
+      Value<bool?> activeStatus,
+      Value<bool?> isLogOut,
       required String createdAt,
       Value<int> rowid,
     });
@@ -6641,6 +6761,8 @@ typedef $$EmployeeTableTableUpdateCompanionBuilder =
       Value<String> role,
       Value<bool> isFromOwner,
       Value<String?> shopId,
+      Value<bool?> activeStatus,
+      Value<bool?> isLogOut,
       Value<String> createdAt,
       Value<int> rowid,
     });
@@ -6681,6 +6803,16 @@ class $$EmployeeTableTableFilterComposer
 
   ColumnFilters<String> get shopId => $composableBuilder(
     column: $table.shopId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get activeStatus => $composableBuilder(
+    column: $table.activeStatus,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isLogOut => $composableBuilder(
+    column: $table.isLogOut,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -6729,6 +6861,16 @@ class $$EmployeeTableTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get activeStatus => $composableBuilder(
+    column: $table.activeStatus,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isLogOut => $composableBuilder(
+    column: $table.isLogOut,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -6763,6 +6905,14 @@ class $$EmployeeTableTableAnnotationComposer
 
   GeneratedColumn<String> get shopId =>
       $composableBuilder(column: $table.shopId, builder: (column) => column);
+
+  GeneratedColumn<bool> get activeStatus => $composableBuilder(
+    column: $table.activeStatus,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get isLogOut =>
+      $composableBuilder(column: $table.isLogOut, builder: (column) => column);
 
   GeneratedColumn<String> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
@@ -6809,6 +6959,8 @@ class $$EmployeeTableTableTableManager
                 Value<String> role = const Value.absent(),
                 Value<bool> isFromOwner = const Value.absent(),
                 Value<String?> shopId = const Value.absent(),
+                Value<bool?> activeStatus = const Value.absent(),
+                Value<bool?> isLogOut = const Value.absent(),
                 Value<String> createdAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => EmployeeTableCompanion(
@@ -6818,6 +6970,8 @@ class $$EmployeeTableTableTableManager
                 role: role,
                 isFromOwner: isFromOwner,
                 shopId: shopId,
+                activeStatus: activeStatus,
+                isLogOut: isLogOut,
                 createdAt: createdAt,
                 rowid: rowid,
               ),
@@ -6829,6 +6983,8 @@ class $$EmployeeTableTableTableManager
                 Value<String> role = const Value.absent(),
                 Value<bool> isFromOwner = const Value.absent(),
                 Value<String?> shopId = const Value.absent(),
+                Value<bool?> activeStatus = const Value.absent(),
+                Value<bool?> isLogOut = const Value.absent(),
                 required String createdAt,
                 Value<int> rowid = const Value.absent(),
               }) => EmployeeTableCompanion.insert(
@@ -6838,6 +6994,8 @@ class $$EmployeeTableTableTableManager
                 role: role,
                 isFromOwner: isFromOwner,
                 shopId: shopId,
+                activeStatus: activeStatus,
+                isLogOut: isLogOut,
                 createdAt: createdAt,
                 rowid: rowid,
               ),

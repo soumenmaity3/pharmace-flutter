@@ -13,6 +13,12 @@ class EmployeeTable extends Table {
 
   TextColumn get shopId => text().nullable()();
 
+  BoolColumn get activeStatus =>
+      boolean().nullable().withDefault(const Constant(true))();
+
+  BoolColumn get isLogOut =>
+      boolean().nullable().withDefault(const Constant(false))();
+
   TextColumn get createdAt => text()();
 
   @override

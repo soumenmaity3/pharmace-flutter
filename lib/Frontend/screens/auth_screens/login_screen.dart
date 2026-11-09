@@ -299,10 +299,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             : Text('Sign in'),
                       ),
                       SizedBox(height: 12),
-                      OutlinedButton(
-                        onPressed: _isSubmitting ? null : _submitOffline,
-                        child: Text('Continue offline (development)'),
-                      ),
+                      // OutlinedButton(
+                      //   onPressed: _isSubmitting ? null : _submitOffline,
+                      //   child: Text('Continue offline (development)'),
+                      // ),
                       SizedBox(height: 20),
                       _googleSignInButton(isDark),
                       SizedBox(height: 24),
@@ -361,10 +361,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   // Development-only entry point while the authentication server is unavailable.
   // Remove this button before releasing the app, or replace it with a real
   // server-backed session flow that stores and validates the returned token.
-  void _submitOffline() {
-    FocusScope.of(context).unfocus();
-    widget.onLogin();
-  }
+  // void _submitOffline() {
+  //   FocusScope.of(context).unfocus();
+  //   widget.onLogin();
+  // }
 
   SizedBox _googleSignInButton(bool isDark) {
     return SizedBox(

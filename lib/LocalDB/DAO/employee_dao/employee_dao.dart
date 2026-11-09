@@ -32,12 +32,27 @@ class EmployeeDao extends DatabaseAccessor<AppDatabase>
                   role: Value(emp.role ?? 'Manager'),
                   shopId: Value(shopId),
                   createdAt: Value(emp.createdAt ?? ''),
+                  activeStatus: Value(emp.activeStatus ?? true),
+                  isLogOut: Value(emp.isLogOut ?? false),
+                  isFromOwner: Value(emp.isFromOwner ?? true),
                 ),
               )
               .toList(),
         );
       });
     });
+  }
+
+  Future<void> updateActiveStatus(String employeeId, bool activeStatus) async {
+    await (update(employeeTable)..where((t) => t.id.equals(employeeId))).write(
+      EmployeeTableCompanion(activeStatus: Value(activeStatus)),
+    );
+  }
+
+  Future<void> updateLogOutStatus(String employeeId, bool isLogOut) async {
+    await (update(employeeTable)..where((t) => t.id.equals(employeeId))).write(
+      EmployeeTableCompanion(isLogOut: Value(isLogOut)),
+    );
   }
 
   Future<void> deleteAll() async {

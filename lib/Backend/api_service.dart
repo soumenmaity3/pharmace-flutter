@@ -35,8 +35,9 @@ class ApiService {
 
   static const String _host = 'pharmace.servehttp.com';
 
-  static String get baseUrl =>
-      'http://${Platform.isAndroid ? _host : 'localhost'}:8080/v1';
+  // static String get baseUrl =>
+  //     'http://${Platform.isAndroid ? _host : 'localhost'}:8080/v1';
+  static String get baseUrl => 'https://pharmace-backend.onrender.com/v1';
 
   static const Map<String, String> header = {
     'Content-Type': 'application/json',
@@ -753,6 +754,63 @@ class ApiService {
         statusCode: response.statusCode,
         data: json,
         message: message,
+      );
+    } catch (e) {
+      return ApiResponse(statusCode: 500, data: null, message: e.toString());
+    }
+  }
+
+
+  Future<ApiResponse<EmployeeReturnModel>> changeActiveStatus({
+    required String empId,
+    required String shopId,
+  }) async {
+    try {
+      final token = await SecureStorageService.getToken();
+      if (token == null || token.isEmpty) {
+        return ApiResponse(
+          statusCode: 401,
+          data: null,
+          message: 'Token is not valid',
+        );
+      }
+
+      final response = await http
+          .put(
+        Uri.parse('$baseUrl/empe/change-active/$shopId/$empId'),
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+      )
+          .timeout(const Duration(seconds: 15));
+
+      EmployeeReturnModel? updatedEmp;
+      String? message;
+
+      if (response.body.trim().isNotEmpty) {
+        try {
+          final decode = jsonDecode(response.body);
+          if (decode is Map<String, dynamic>) {
+            updatedEmp = EmployeeReturnModel.fromJson(decode);
+            message =
+                decode['message']?.toString() ??
+                    decode['error']?.toString() ??
+                    decode['detail']?.toString();
+          } else {
+            message = decode.toString();
+          }
+        } on FormatException {
+          message = response.body.trim();
+        }
+      }
+
+      final isSuccess = response.statusCode >= 200 && response.statusCode < 300;
+
+      return ApiResponse<EmployeeReturnModel>(
+        statusCode: response.statusCode,
+        data: isSuccess ? updatedEmp : null,
+        message: message ?? (isSuccess ? null : 'Failed to update active status'),
       );
     } catch (e) {
       return ApiResponse(statusCode: 500, data: null, message: e.toString());

@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:pharmace/Backend/api_service.dart';
 import 'package:pharmace/Backend/model/Output/emp_invite.dart';
 import 'package:pharmace/Frontend/Employees/model/employee_model.dart';
 import 'package:pharmace/Frontend/Employees/model/employee_task.dart';
-import 'package:pharmace/Frontend/screens/other_screen/employee_qr_screen.dart';
 import 'package:pharmace/Frontend/theme/app_colors.dart';
 import 'package:pharmace/Provider/employee_provider.dart';
 import 'package:pharmace/Provider/shop_provider.dart';
@@ -21,6 +21,111 @@ class EmployeeDetailsScreen extends ConsumerStatefulWidget {
 
 class _EmployeeDetailsScreenState extends ConsumerState<EmployeeDetailsScreen> {
   final List<EmployeeTask> _tasks = [];
+  bool _isUpdatingStatus = false;
+
+  Future<void> _toggleEmployeeStatus(
+    EmployeeModel currentEmployee,
+    bool targetStatus,
+  ) async {
+    if (currentEmployee.isActive == targetStatus || _isUpdatingStatus) return;
+
+    final shopId = ref.read(selectedShopProvider)?.id;
+    if (shopId == null || shopId.isEmpty) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Shop ID not found'),
+            behavior: SnackBarBehavior.floating,
+            backgroundColor: AppColors.error,
+          ),
+        );
+      }
+      return;
+    }
+
+    setState(() {
+      _isUpdatingStatus = true;
+    });
+
+    if (currentEmployee.isLogOut ?? true) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Employee is logged out'),
+          behavior: SnackBarBehavior.floating,
+          backgroundColor: AppColors.error,
+          duration: Duration(seconds: 3),
+        ),
+      );
+      return;
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Employee is logged in'),
+          behavior: SnackBarBehavior.floating,
+          backgroundColor: AppColors.success,
+          duration: Duration(seconds: 3),
+        ),
+      );
+     }
+
+    try {
+      final response = await ApiService().changeActiveStatus(
+        empId: currentEmployee.id ?? '',
+        shopId: shopId,
+      );
+
+      if (mounted) {
+        if (response.statusCode >= 200 && response.statusCode < 300) {
+          ref
+              .read(employeeProvider.notifier)
+              .updateEmployeeStatus(
+                employeeId: currentEmployee.id ?? '',
+                isActive: targetStatus,
+              );
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                targetStatus
+                    ? 'Employee marked as Active'
+                    : 'Employee marked as Inactive',
+              ),
+              behavior: SnackBarBehavior.floating,
+              backgroundColor: AppColors.success,
+              duration: const Duration(seconds: 2),
+            ),
+          );
+        } else {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                response.message ?? 'Failed to update active status',
+              ),
+              behavior: SnackBarBehavior.floating,
+              backgroundColor: AppColors.error,
+              duration: const Duration(seconds: 3),
+            ),
+          );
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error updating status: $e'),
+            behavior: SnackBarBehavior.floating,
+            backgroundColor: AppColors.error,
+            duration: const Duration(seconds: 3),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isUpdatingStatus = false;
+        });
+      }
+    }
+  }
 
   void _copyToClipboard(String text, String label) {
     Clipboard.setData(ClipboardData(text: text));
@@ -90,8 +195,8 @@ class _EmployeeDetailsScreenState extends ConsumerState<EmployeeDetailsScreen> {
         .firstWhere((item) => item.id == widget.empId);
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
-    final roleColor = _getRoleColor(currentEmployee.role);
-    final roleBgColor = _getRoleBgColor(currentEmployee.role, isDark);
+    final roleColor = _getRoleColor(currentEmployee.roleEnum);
+    final roleBgColor = _getRoleBgColor(currentEmployee.roleEnum, isDark);
 
     return Scaffold(
       appBar: AppBar(title: const Text('Employee Details'), centerTitle: false),
@@ -111,7 +216,7 @@ class _EmployeeDetailsScreenState extends ConsumerState<EmployeeDetailsScreen> {
               const SizedBox(height: 14),
               _buildStatusToggleCard(theme, isDark, widget.empId),
               const SizedBox(height: 14),
-              _buildInvitedCodeCard(theme, isDark, widget.empId),
+              // _buildInvitedCodeCard(theme, isDark, widget.empId),
               const SizedBox(height: 14),
               _buildQuickActions(theme, isDark, widget.empId),
               const SizedBox(height: 20),
@@ -270,19 +375,6 @@ class _EmployeeDetailsScreenState extends ConsumerState<EmployeeDetailsScreen> {
                   ],
                 ),
               ),
-              // const SizedBox(width: 8),
-              // Switch.adaptive(
-              //   value: currentEmployee.isActive,
-              //   activeTrackColor: AppColors.success,
-              //   onChanged: (bool value) {
-              //     ref
-              //         .read(employeeProvider.notifier)
-              //         .updateEmployeeStatus(
-              //           employeeId: currentEmployee.id,
-              //           isActive: !currentEmployee.isActive,
-              //         );
-              //   },
-              // ),
             ],
           ),
           const SizedBox(height: 12),
@@ -290,16 +382,9 @@ class _EmployeeDetailsScreenState extends ConsumerState<EmployeeDetailsScreen> {
             children: [
               Expanded(
                 child: InkWell(
-                  onTap: () {
-                    if (!currentEmployee.isActive) {
-                      ref
-                          .read(employeeProvider.notifier)
-                          .updateEmployeeStatus(
-                            employeeId: currentEmployee.id,
-                            isActive: !currentEmployee.isActive,
-                          );
-                    }
-                  },
+                  onTap: _isUpdatingStatus
+                      ? null
+                      : () => _toggleEmployeeStatus(currentEmployee, true),
                   borderRadius: BorderRadius.circular(10),
                   child: AnimatedContainer(
                     duration: const Duration(milliseconds: 200),
@@ -322,29 +407,40 @@ class _EmployeeDetailsScreenState extends ConsumerState<EmployeeDetailsScreen> {
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Icon(
-                          Icons.check_circle_rounded,
-                          size: 15,
-                          color: currentEmployee.isActive
-                              ? AppColors.success
-                              : (isDark
-                                    ? AppColors.darkTextTertiary
-                                    : AppColors.lightTextTertiary),
-                        ),
-                        const SizedBox(width: 6),
-                        Text(
-                          'Mark Active',
-                          style: theme.textTheme.labelMedium?.copyWith(
-                            fontWeight: currentEmployee.isActive
-                                ? FontWeight.w700
-                                : FontWeight.w500,
+                        if (_isUpdatingStatus && !currentEmployee.isActive)
+                          const SizedBox(
+                            width: 15,
+                            height: 15,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: AppColors.success,
+                            ),
+                          )
+                        else ...[
+                          Icon(
+                            Icons.check_circle_rounded,
+                            size: 15,
                             color: currentEmployee.isActive
                                 ? AppColors.success
                                 : (isDark
                                       ? AppColors.darkTextTertiary
                                       : AppColors.lightTextTertiary),
                           ),
-                        ),
+                          const SizedBox(width: 6),
+                          Text(
+                            'Mark Active',
+                            style: theme.textTheme.labelMedium?.copyWith(
+                              fontWeight: currentEmployee.isActive
+                                  ? FontWeight.w700
+                                  : FontWeight.w500,
+                              color: currentEmployee.isActive
+                                  ? AppColors.success
+                                  : (isDark
+                                        ? AppColors.darkTextTertiary
+                                        : AppColors.lightTextTertiary),
+                            ),
+                          ),
+                        ],
                       ],
                     ),
                   ),
@@ -353,16 +449,9 @@ class _EmployeeDetailsScreenState extends ConsumerState<EmployeeDetailsScreen> {
               const SizedBox(width: 10),
               Expanded(
                 child: InkWell(
-                  onTap: () {
-                    if (currentEmployee.isActive) {
-                      ref
-                          .read(employeeProvider.notifier)
-                          .updateEmployeeStatus(
-                            employeeId: currentEmployee.id,
-                            isActive: !currentEmployee.isActive,
-                          );
-                    }
-                  },
+                  onTap: _isUpdatingStatus
+                      ? null
+                      : () => _toggleEmployeeStatus(currentEmployee, false),
                   borderRadius: BorderRadius.circular(10),
                   child: AnimatedContainer(
                     duration: const Duration(milliseconds: 200),
@@ -385,186 +474,46 @@ class _EmployeeDetailsScreenState extends ConsumerState<EmployeeDetailsScreen> {
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Icon(
-                          Icons.pause_circle_rounded,
-                          size: 15,
-                          color: !currentEmployee.isActive
-                              ? AppColors.error
-                              : (isDark
-                                    ? AppColors.darkTextTertiary
-                                    : AppColors.lightTextTertiary),
-                        ),
-                        const SizedBox(width: 6),
-                        Text(
-                          'Mark Inactive',
-                          style: theme.textTheme.labelMedium?.copyWith(
-                            fontWeight: !currentEmployee.isActive
-                                ? FontWeight.w700
-                                : FontWeight.w500,
+                        if (_isUpdatingStatus && currentEmployee.isActive)
+                          const SizedBox(
+                            width: 15,
+                            height: 15,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: AppColors.error,
+                            ),
+                          )
+                        else ...[
+                          Icon(
+                            Icons.pause_circle_rounded,
+                            size: 15,
                             color: !currentEmployee.isActive
                                 ? AppColors.error
                                 : (isDark
                                       ? AppColors.darkTextTertiary
                                       : AppColors.lightTextTertiary),
                           ),
-                        ),
+                          const SizedBox(width: 6),
+                          Text(
+                            'Mark Inactive',
+                            style: theme.textTheme.labelMedium?.copyWith(
+                              fontWeight: !currentEmployee.isActive
+                                  ? FontWeight.w700
+                                  : FontWeight.w500,
+                              color: !currentEmployee.isActive
+                                  ? AppColors.error
+                                  : (isDark
+                                        ? AppColors.darkTextTertiary
+                                        : AppColors.lightTextTertiary),
+                            ),
+                          ),
+                        ],
                       ],
                     ),
                   ),
                 ),
               ),
             ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildInvitedCodeCard(ThemeData theme, bool isDark, String empId) {
-    EmployeeModel currentEmployee = ref.watch(
-      employeeProvider.select(
-        (items) => items.allEmployee.firstWhere((item) => item.id == empId),
-      ),
-    );
-    const inviteCode = 'PHR-82X9-K9';
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: theme.cardColor,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Row(
-                children: [
-                  Container(
-                    width: 34,
-                    height: 34,
-                    decoration: BoxDecoration(
-                      color: AppColors.primary.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: const Icon(
-                      Icons.vpn_key_rounded,
-                      size: 18,
-                      color: AppColors.primary,
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Text(
-                    'Invitation Code',
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ],
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  color: AppColors.primary.withValues(alpha: 0.09),
-                  borderRadius: BorderRadius.circular(6),
-                ),
-                child: Text(
-                  'Active Pass',
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: AppColors.primary,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Text(
-            'Share this code or QR pass with ${currentEmployee.name} to log in to the terminal.',
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: isDark
-                  ? AppColors.darkTextSecondary
-                  : AppColors.lightTextSecondary,
-            ),
-          ),
-          const SizedBox(height: 14),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-            decoration: BoxDecoration(
-              color: isDark
-                  ? AppColors.darkSurfaceVariant
-                  : AppColors.lightSurfaceVariant,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(
-                color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
-              ),
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    inviteCode,
-                    style: theme.textTheme.headlineMedium?.copyWith(
-                      fontFamily: 'monospace',
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 2.0,
-                      fontSize: 18,
-                    ),
-                  ),
-                ),
-                IconButton(
-                  tooltip: 'Copy Code',
-                  onPressed: () =>
-                      _copyToClipboard(inviteCode, 'Invitation code'),
-                  icon: const Icon(Icons.copy_rounded, size: 20),
-                  color: AppColors.primary,
-                  visualDensity: VisualDensity.compact,
-                ),
-                const SizedBox(width: 4),
-                ElevatedButton.icon(
-                  onPressed: () {
-                    final shop = ref.read(selectedShopProvider);
-                    Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (context) => EmployeeQrScreen(
-                          EmpInvite(
-                            inviteCode,
-                            shop!.id,
-                            empEmail: currentEmployee.email,
-                            empRole: currentEmployee.role,
-                            empName: currentEmployee.name,
-                            ownerId: shop.ownerId!
-                          ),
-                        ),
-                      ),
-                    );
-                  },
-                  icon: const Icon(Icons.qr_code_2_rounded, size: 16),
-                  label: const Text('QR Pass'),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primary,
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 8,
-                    ),
-                    minimumSize: const Size(0, 36),
-                    textStyle: const TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                    ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                  ),
-                ),
-              ],
-            ),
           ),
         ],
       ),
@@ -698,13 +647,13 @@ class _EmployeeDetailsScreenState extends ConsumerState<EmployeeDetailsScreen> {
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               Icon(
-                                _getRoleIcon(currentEmployee.role),
+                                _getRoleIcon(currentEmployee.roleEnum),
                                 size: 12,
                                 color: roleColor,
                               ),
                               const SizedBox(width: 5),
                               Text(
-                                _getRoleName(currentEmployee.role),
+                                _getRoleName(currentEmployee.roleEnum),
                                 style: theme.textTheme.labelMedium?.copyWith(
                                   color: roleColor,
                                   fontWeight: FontWeight.w600,
@@ -760,7 +709,7 @@ class _EmployeeDetailsScreenState extends ConsumerState<EmployeeDetailsScreen> {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      'ID: EMP-${currentEmployee.id}',
+                      'ID: EMP-${currentEmployee.id ?? ''}',
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: isDark
                             ? AppColors.darkTextTertiary
@@ -846,7 +795,7 @@ class _EmployeeDetailsScreenState extends ConsumerState<EmployeeDetailsScreen> {
             theme: theme,
             isDark: isDark,
             onTap: () {
-              _copyToClipboard(currentEmployee.phone, 'Phone number');
+              _copyToClipboard(currentEmployee.phone ?? '', 'Phone number');
             },
           ),
         ),
@@ -874,12 +823,8 @@ class _EmployeeDetailsScreenState extends ConsumerState<EmployeeDetailsScreen> {
             theme: theme,
             isDark: isDark,
             highlight: true,
-            onTap: () => _showGiveTaskBottomSheet(
-              context,
-              theme,
-              isDark,
-              empId,
-            ),
+            onTap: () =>
+                _showGiveTaskBottomSheet(context, theme, isDark, empId),
           ),
         ),
       ],
@@ -1353,10 +1298,10 @@ class _EmployeeDetailsScreenState extends ConsumerState<EmployeeDetailsScreen> {
           _buildInfoRow(
             icon: Icons.phone_outlined,
             label: 'Phone Number',
-            value: currentEmployee.phone,
+            value: currentEmployee.phone ?? 'N/A',
             actionIcon: Icons.copy_rounded,
             onAction: () =>
-                _copyToClipboard(currentEmployee.phone, 'Phone number'),
+                _copyToClipboard(currentEmployee.phone ?? '', 'Phone number'),
             theme: theme,
             isDark: isDark,
           ),
@@ -1479,14 +1424,14 @@ class _EmployeeDetailsScreenState extends ConsumerState<EmployeeDetailsScreen> {
     ThemeData theme,
     bool isDark,
     Color roleColor,
-    String empId
+    String empId,
   ) {
     EmployeeModel currentEmployee = ref.watch(
       employeeProvider.select(
         (items) => items.allEmployee.firstWhere((item) => item.id == empId),
       ),
     );
-    final permissions = _getPermissionsForRole(currentEmployee.role);
+    final permissions = _getPermissionsForRole(currentEmployee.roleEnum);
 
     return Container(
       padding: const EdgeInsets.all(16),
@@ -1505,7 +1450,7 @@ class _EmployeeDetailsScreenState extends ConsumerState<EmployeeDetailsScreen> {
               Icon(Icons.security_rounded, size: 18, color: roleColor),
               const SizedBox(width: 8),
               Text(
-                'Access granted based on ${_getRoleName(currentEmployee.role)} role',
+                'Access granted based on ${_getRoleName(currentEmployee.roleEnum)} role',
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: isDark
                       ? AppColors.darkTextSecondary
@@ -1679,11 +1624,7 @@ class _EmployeeDetailsScreenState extends ConsumerState<EmployeeDetailsScreen> {
     );
   }
 
-  Widget _buildBottomActionButtons(
-    ThemeData theme,
-    bool isDark,
-    String empId,
-  ) {
+  Widget _buildBottomActionButtons(ThemeData theme, bool isDark, String empId) {
     EmployeeModel currentEmployee = ref.watch(
       employeeProvider.select(
         (items) => items.allEmployee.firstWhere((item) => item.id == empId),
@@ -1723,12 +1664,8 @@ class _EmployeeDetailsScreenState extends ConsumerState<EmployeeDetailsScreen> {
           child: SizedBox(
             height: 50,
             child: ElevatedButton.icon(
-              onPressed: () => _showGiveTaskBottomSheet(
-                context,
-                theme,
-                isDark,
-                empId,
-              ),
+              onPressed: () =>
+                  _showGiveTaskBottomSheet(context, theme, isDark, empId),
               icon: const Icon(Icons.add_task_rounded, size: 18),
               label: const Text('Give Task'),
               style: ElevatedButton.styleFrom(
@@ -2050,9 +1987,11 @@ class _EmployeeDetailsScreenState extends ConsumerState<EmployeeDetailsScreen> {
     EmployeeModel currentEmployee,
   ) {
     final nameController = TextEditingController(text: currentEmployee.name);
-    final phoneController = TextEditingController(text: currentEmployee.phone);
+    final phoneController = TextEditingController(
+      text: currentEmployee.phone ?? '',
+    );
     final emailController = TextEditingController(text: currentEmployee.email);
-    RoleEmp selectedRole = currentEmployee.role;
+    RoleEmp selectedRole = currentEmployee.roleEnum;
 
     showModalBottomSheet(
       context: context,
@@ -2168,15 +2107,15 @@ class _EmployeeDetailsScreenState extends ConsumerState<EmployeeDetailsScreen> {
                     child: ElevatedButton(
                       onPressed: () {
                         currentEmployee = EmployeeModel(
+                          id: currentEmployee.id,
                           name: nameController.text,
                           email: emailController.text,
                           phone: phoneController.text,
-                          joinDate: currentEmployee.joinDate,
-                          revenueValue: currentEmployee.revenueValue,
-                          sales: currentEmployee.sales,
-                          rating: currentEmployee.rating,
-                          role: selectedRole,
-                          id: currentEmployee.id,
+                          createdAt: currentEmployee.createdAt,
+                          role: selectedRole.value,
+                          activeStatus: currentEmployee.activeStatus,
+                          isFromOwner: currentEmployee.isFromOwner,
+                          shop: currentEmployee.shop,
                         );
                         ref
                             .watch(employeeProvider.notifier)

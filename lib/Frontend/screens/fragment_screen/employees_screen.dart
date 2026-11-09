@@ -597,12 +597,12 @@ class _EmployeesScreenState extends ConsumerState<EmployeesScreen> {
               itemBuilder: (context, index) {
                 final employee = allEmployee[index];
                 return EmployeeListWidget(
-                  employeeId: employee.id,
+                  employeeId: employee.id ?? '',
                   onTap: () {
                     Navigator.of(context).push(
                       MaterialPageRoute(
                         builder: (ctx) =>
-                            EmployeeDetailsScreen(empId: employee.id),
+                            EmployeeDetailsScreen(empId: employee.id ?? ''),
                       ),
                     );
                   },

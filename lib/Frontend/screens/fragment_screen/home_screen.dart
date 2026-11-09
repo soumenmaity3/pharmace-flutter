@@ -135,14 +135,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     super.dispose();
   }
 
-  @override
-  void initState() {
-    super.initState();
-
-    // WidgetsBinding.instance.addPostFrameCallback((_) {
-    //   ref.read(salesProvider.notifier).addSales();
-    // });
-  }
 
   bool isDeliveryEnabled = false;
 

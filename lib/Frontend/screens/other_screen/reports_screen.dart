@@ -1,152 +1,139 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
-import 'package:pharmace/Frontend/theme/app_theme_extension.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-class ReportsScreen extends StatefulWidget {
+import '../../theme/app_colors.dart';
+
+class ReportsScreen extends ConsumerStatefulWidget {
   const ReportsScreen({super.key});
 
   @override
-  State<ReportsScreen> createState() => _ReportsScreenState();
+  ConsumerState<ReportsScreen> createState() => _ReportsScreenState();
 }
 
-class _ReportsScreenState extends State<ReportsScreen> {
-  String _period = 'Month';
+class _ReportsScreenState extends ConsumerState<ReportsScreen> {
+  int _selectedTimeFilter = 1; // 0: Today, 1: This Week, 2: This Month, 3: Quarterly
 
-  static const _periods = ['Week', 'Month', 'Quarter'];
-  static const _reportCategories = [
-    'Sales',
-    'Inventory',
-    'Purchases',
-    'Customers',
+  final List<String> _timeFilters = [
+    'Today',
+    'This Week',
+    'This Month',
+    'Quarterly',
   ];
-  static const _topMedicines = [
-    ('Paracetamol 500mg', '₹850K'),
-    ('ORS Sachet', '₹1,680K'),
-    ('Cetirizine 10mg', '₹263K'),
-    ('Azithromycin 250mg', '₹1,152K'),
-  ];
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final appColors = theme.extension<AppThemeExtension>()!;
+    final isDark = theme.brightness == Brightness.dark;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text('Reports'),
-        actions: [
-          TextButton.icon(
-            onPressed: () => _showMessage('Report export is being prepared.'),
-            style: TextButton.styleFrom(
-              overlayColor: Colors.transparent,
-              splashFactory: NoSplash.splashFactory,
-            ),
-            icon: SvgPicture.asset(
-              'assets/icons/export.svg',
-              width: 16,
-              height: 16,
-              colorFilter: ColorFilter.mode(
-                theme.colorScheme.primary,
-                BlendMode.srcIn,
-              ),
-            ),
-            label: Text('Export'),
-          ),
-          SizedBox(width: 8),
-        ],
-      ),
-      body: SafeArea(
-        top: false,
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 24, 20, 32),
+    return SafeArea(
+      child: Scaffold(
+        body: SingleChildScrollView(
+          physics: const BouncingScrollPhysics(),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _PeriodTabs(
-                periods: _periods,
-                selected: _period,
-                onChanged: (value) => setState(() => _period = value),
-              ),
-              const SizedBox(height: 28),
-              Text(
-                'Net profit this ${_period.toLowerCase()}',
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: appColors.textSecondary,
-                ),
-              ),
-              const SizedBox(height: 4),
+              // Header
               Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    '₹1,86,400',
-                    style: theme.textTheme.displayLarge?.copyWith(
-                      fontSize: 36,
-                      height: 1.1,
-                      letterSpacing: -1.2,
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 4),
-                    child: Row(
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Icon(
-                          Icons.north_east,
-                          size: 16,
-                          color: appColors.success,
-                        ),
-                        const SizedBox(width: 2),
                         Text(
-                          '9.4%',
-                          style: theme.textTheme.labelLarge?.copyWith(
-                            color: appColors.success,
+                          'Reports & Analytics',
+                          style: theme.textTheme.headlineMedium?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Comprehensive sales, revenue insights, and inventory analytics.',
+                          style: theme.textTheme.labelMedium?.copyWith(
+                            color: isDark
+                                ? AppColors.darkTextSecondary
+                                : AppColors.lightTextSecondary,
                           ),
                         ),
                       ],
                     ),
                   ),
+                  IconButton.filledTonal(
+                    onPressed: _showExportOptionsBottomSheet,
+                    icon: const Icon(Icons.file_download_outlined),
+                    tooltip: 'Export Report',
+                  ),
                 ],
               ),
-              const SizedBox(height: 5),
-              Text(
-                '₹6.4L revenue − ₹4.53L cost of goods',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: appColors.textTertiary,
+              const SizedBox(height: 16),
+
+              // Time Range Selector
+              SizedBox(
+                height: 40,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: _timeFilters.length,
+                  separatorBuilder: (context, index) => const SizedBox(width: 8),
+                  itemBuilder: (context, index) {
+                    final isSelected = _selectedTimeFilter == index;
+                    return ChoiceChip(
+                      label: Text(_timeFilters[index]),
+                      selected: isSelected,
+                      onSelected: (selected) {
+                        if (selected) {
+                          setState(() {
+                            _selectedTimeFilter = index;
+                          });
+                        }
+                      },
+                      labelStyle: TextStyle(
+                        color: isSelected
+                            ? AppColors.white
+                            : (isDark
+                            ? AppColors.darkTextPrimary
+                            : AppColors.lightTextPrimary),
+                        fontWeight:
+                        isSelected ? FontWeight.bold : FontWeight.w500,
+                      ),
+                      selectedColor:
+                      isDark ? AppColors.primaryDark : AppColors.primary,
+                      backgroundColor: isDark
+                          ? AppColors.darkSurface
+                          : AppColors.lightSurfaceVariant,
+                      side: BorderSide(
+                        color: isSelected
+                            ? Colors.transparent
+                            : (isDark
+                            ? AppColors.darkBorder
+                            : AppColors.lightBorder),
+                      ),
+                    );
+                  },
                 ),
               ),
-              const SizedBox(height: 28),
-              _SnapshotGrid(colors: appColors),
-              const SizedBox(height: 30),
-              _ReportLinks(
-                categories: _reportCategories,
-                border: appColors.border,
-                onTap: (category) => _showMessage('$category report selected'),
-              ),
-              const SizedBox(height: 30),
-              const _SectionTitle(title: 'Top-selling medicines'),
-              const SizedBox(height: 5),
-              _RankedMedicineList(
-                items: _topMedicines,
-                border: appColors.border,
-                colors: appColors,
-              ),
-              const SizedBox(height: 30),
-              const _SectionTitle(title: 'Payment collection'),
-              const SizedBox(height: 10),
-              _PaymentBreakdown(colors: appColors, border: appColors.border),
-              const SizedBox(height: 26),
-              _InventoryAlert(
-                label: '18 medicines low on stock',
-                border: appColors.border,
-                warning: appColors.warning,
-                onTap: () => _showMessage('Low-stock inventory selected'),
-              ),
-              _InventoryAlert(
-                label: '12 medicines expiring soon',
-                border: appColors.border,
-                warning: appColors.warning,
-                onTap: () => _showMessage('Expiring inventory selected'),
-              ),
+              const SizedBox(height: 18),
+
+              // Key Financial Metrics Grid
+              _buildMetricsGrid(theme, isDark),
+
+              const SizedBox(height: 20),
+
+              // Sales Category Distribution
+              _buildCategoryDistribution(theme, isDark),
+
+              const SizedBox(height: 20),
+
+              // Top Selling Medicines
+              _buildTopSellingProducts(theme, isDark),
+
+              const SizedBox(height: 20),
+
+              // Staff Performance Summary
+              _buildStaffPerformance(theme, isDark),
+
+              const SizedBox(height: 24),
             ],
           ),
         ),
@@ -154,359 +141,520 @@ class _ReportsScreenState extends State<ReportsScreen> {
     );
   }
 
-  void _showMessage(String message) {
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(message)));
-  }
-}
+  Widget _buildMetricsGrid(ThemeData theme, bool isDark) {
+    // Dynamic values based on filter
+    final sales = _selectedTimeFilter == 0
+        ? '₹18,450'
+        : (_selectedTimeFilter == 1
+        ? '₹1,24,850'
+        : (_selectedTimeFilter == 2 ? '₹4,86,200' : '₹14,50,000'));
+    final orders = _selectedTimeFilter == 0
+        ? '64'
+        : (_selectedTimeFilter == 1
+        ? '428'
+        : (_selectedTimeFilter == 2 ? '1,680' : '5,120'));
+    final profit = _selectedTimeFilter == 0
+        ? '₹5,120'
+        : (_selectedTimeFilter == 1
+        ? '₹34,800'
+        : (_selectedTimeFilter == 2 ? '₹1,35,000' : '₹4,05,000'));
+    final refunds = _selectedTimeFilter == 0
+        ? '₹450'
+        : (_selectedTimeFilter == 1
+        ? '₹2,150'
+        : (_selectedTimeFilter == 2 ? '₹6,400' : '₹18,200'));
 
-class _PeriodTabs extends StatelessWidget {
-  const _PeriodTabs({
-    required this.periods,
-    required this.selected,
-    required this.onChanged,
-  });
-  final List<String> periods;
-  final String selected;
-  final ValueChanged<String> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.extension<AppThemeExtension>()!;
-    return Row(
-      children: periods.map((period) {
-        final isSelected = period == selected;
-        return Padding(
-          padding: const EdgeInsets.only(right: 24),
-          child: GestureDetector(
-            onTap: () => onChanged(period),
-            child: Padding(
-              padding: const EdgeInsets.only(bottom: 7),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    period,
-                    style: theme.textTheme.labelLarge?.copyWith(
-                      color: isSelected
-                          ? colors.textPrimary
-                          : colors.textTertiary,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  AnimatedContainer(
-                    duration: const Duration(milliseconds: 180),
-                    height: 2.5,
-                    width: 38,
-                    decoration: BoxDecoration(
-                      color: isSelected
-                          ? theme.colorScheme.primary
-                          : Colors.transparent,
-                      borderRadius: BorderRadius.circular(4),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        );
-      }).toList(),
-    );
-  }
-}
-
-class _ReportLinks extends StatelessWidget {
-  const _ReportLinks({
-    required this.categories,
-    required this.border,
-    required this.onTap,
-  });
-  final List<String> categories;
-  final Color border;
-  final ValueChanged<String> onTap;
-
-  @override
-  Widget build(BuildContext context) => Column(
-    children: List.generate(categories.length, (index) {
-      final category = categories[index];
-      return GestureDetector(
-        onTap: () => onTap(category),
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 14),
-          decoration: BoxDecoration(
-            border: index == 0 ? null : Border(top: BorderSide(color: border)),
-          ),
-          child: Row(
-            children: [
-              Expanded(child: Text('$category report')),
-              const Icon(Icons.chevron_right, size: 20),
-            ],
-          ),
-        ),
-      );
-    }),
-  );
-}
-
-class _SectionTitle extends StatelessWidget {
-  const _SectionTitle({required this.title}) : onAction = null, action = null;
-  final String title;
-  final String? action;
-  final VoidCallback? onAction;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Row(
+    return GridView.count(
+      crossAxisCount: 2,
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      crossAxisSpacing: 12,
+      mainAxisSpacing: 12,
+      childAspectRatio: 1.45,
       children: [
-        Expanded(child: Text(title, style: theme.textTheme.titleSmall)),
-        if (action != null)
-          TextButton(
-            onPressed: onAction,
-            style: TextButton.styleFrom(
-              overlayColor: Colors.transparent,
-              splashFactory: NoSplash.splashFactory,
-            ),
-            child: Text(action!),
-          ),
-      ],
-    );
-  }
-}
-
-class _RankedMedicineList extends StatelessWidget {
-  const _RankedMedicineList({
-    required this.items,
-    required this.border,
-    required this.colors,
-  });
-  final List<(String, String)> items;
-  final Color border;
-  final AppThemeExtension colors;
-
-  @override
-  Widget build(BuildContext context) => Column(
-    children: List.generate(items.length, (index) {
-      final item = items[index];
-      return Container(
-        padding: const EdgeInsets.symmetric(vertical: 12),
-        decoration: BoxDecoration(
-          border: index == 0 ? null : Border(top: BorderSide(color: border)),
+        _buildMetricCard(
+          theme: theme,
+          isDark: isDark,
+          title: 'Total Revenue',
+          value: sales,
+          trend: '+14.2%',
+          isPositiveTrend: true,
+          icon: Icons.payments_outlined,
+          color: isDark ? AppColors.primaryDark : AppColors.primary,
         ),
-        child: Row(
-          children: [
-            SizedBox(
-              width: 22,
-              child: Text(
-                '${index + 1}',
-                style: TextStyle(color: colors.textTertiary),
-              ),
-            ),
-            Expanded(child: Text(item.$1, overflow: TextOverflow.ellipsis)),
-            Text(item.$2, style: TextStyle(color: colors.textSecondary)),
-          ],
+        _buildMetricCard(
+          theme: theme,
+          isDark: isDark,
+          title: 'Total Bills',
+          value: orders,
+          trend: '+8.6%',
+          isPositiveTrend: true,
+          icon: Icons.receipt_long_outlined,
+          color: isDark ? AppColors.cashierForeground : AppColors.cashierForeground,
         ),
-      );
-    }),
-  );
-}
-
-class _SnapshotGrid extends StatelessWidget {
-  const _SnapshotGrid({required this.colors});
-  final AppThemeExtension colors;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final primary = theme.colorScheme.primary;
-    return Row(
-      children: [
-        Expanded(
-          child: _SnapshotTile(
-            icon: Icons.receipt_long_outlined,
-            label: 'Orders',
-            value: '2,548',
-            detail: '+8.2% vs last month',
-            accent: primary,
-            tint: theme.colorScheme.primaryContainer,
-            colors: colors,
-          ),
+        _buildMetricCard(
+          theme: theme,
+          isDark: isDark,
+          title: 'Gross Margin',
+          value: profit,
+          trend: '~28.5%',
+          isPositiveTrend: true,
+          icon: Icons.trending_up_rounded,
+          color: isDark ? AppColors.successDark : AppColors.success,
         ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: _SnapshotTile(
-            icon: Icons.shopping_bag_outlined,
-            label: 'Average order',
-            value: '₹252',
-            detail: '+₹18 vs last month',
-            accent: colors.success,
-            tint: colors.successContainer,
-            colors: colors,
-          ),
+        _buildMetricCard(
+          theme: theme,
+          isDark: isDark,
+          title: 'Refunds & Returns',
+          value: refunds,
+          trend: '-2.1%',
+          isPositiveTrend: false,
+          icon: Icons.published_with_changes_rounded,
+          color: isDark ? AppColors.errorDark : AppColors.error,
         ),
       ],
     );
   }
-}
 
-class _SnapshotTile extends StatelessWidget {
-  const _SnapshotTile({
-    required this.icon,
-    required this.label,
-    required this.value,
-    required this.detail,
-    required this.accent,
-    required this.tint,
-    required this.colors,
-  });
-  final IconData icon;
-  final String label;
-  final String value;
-  final String detail;
-  final Color accent;
-  final Color tint;
-  final AppThemeExtension colors;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(14),
-    decoration: BoxDecoration(
-      color: Theme.of(context).colorScheme.surface,
-      borderRadius: BorderRadius.circular(16),
-      border: Border.all(color: colors.border),
-    ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Container(
-          width: 32,
-          height: 32,
-          decoration: BoxDecoration(
-            color: tint,
-            borderRadius: BorderRadius.circular(9),
-          ),
-          child: Icon(icon, size: 17, color: accent),
-        ),
-        const SizedBox(height: 14),
-        Text(label, style: Theme.of(context).textTheme.bodySmall),
-        const SizedBox(height: 3),
-        Text(value, style: Theme.of(context).textTheme.titleLarge),
-        const SizedBox(height: 5),
-        Text(
-          detail,
-          style: Theme.of(
-            context,
-          ).textTheme.labelSmall?.copyWith(color: accent),
-        ),
-      ],
-    ),
-  );
-}
-
-class _PaymentBreakdown extends StatelessWidget {
-  const _PaymentBreakdown({required this.colors, required this.border});
-  final AppThemeExtension colors;
-  final Color border;
-
-  @override
-  Widget build(BuildContext context) {
-    const payments = [
-      ('UPI', '₹3.18L', 50),
-      ('Cash', '₹1.92L', 30),
-      ('Card', '₹1.30L', 20),
-    ];
+  Widget _buildMetricCard({
+    required ThemeData theme,
+    required bool isDark,
+    required String title,
+    required String value,
+    required String trend,
+    required bool isPositiveTrend,
+    required IconData icon,
+    required Color color,
+  }) {
     return Container(
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface,
+        color: theme.cardColor,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: border),
+        border: Border.all(
+          color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
+        ),
       ),
       child: Column(
-        children: List.generate(payments.length, (index) {
-          final payment = payments[index];
-          return Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-            decoration: BoxDecoration(
-              border: index == 0
-                  ? null
-                  : Border(top: BorderSide(color: border)),
-            ),
-            child: Row(
-              children: [
-                _PaymentDot(index: index),
-                const SizedBox(width: 10),
-                Expanded(child: Text(payment.$1)),
-                Text(
-                  '${payment.$3}%',
-                  style: TextStyle(color: colors.textTertiary),
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: 0.12),
+                  shape: BoxShape.circle,
                 ),
-                const SizedBox(width: 14),
-                SizedBox(
-                  width: 52,
-                  child: Text(
-                    payment.$2,
-                    textAlign: TextAlign.end,
-                    style: const TextStyle(fontWeight: FontWeight.w600),
+                child: Icon(icon, color: color, size: 20),
+              ),
+              Container(
+                padding:
+                const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                decoration: BoxDecoration(
+                  color: isPositiveTrend
+                      ? (isDark
+                      ? AppColors.successDarkContainer
+                      : AppColors.successLight)
+                      : (isDark
+                      ? AppColors.errorDarkContainer
+                      : AppColors.errorLight),
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: Text(
+                  trend,
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.bold,
+                    color: isPositiveTrend
+                        ? (isDark ? AppColors.successDark : AppColors.success)
+                        : (isDark ? AppColors.errorDark : AppColors.error),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                value,
+                style: theme.textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                title,
+                style: theme.textTheme.labelMedium?.copyWith(
+                  color: isDark
+                      ? AppColors.darkTextSecondary
+                      : AppColors.lightTextSecondary,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCategoryDistribution(ThemeData theme, bool isDark) {
+    final categories = [
+      ('Prescription Medicines', 0.58, '₹72,400', AppColors.primary),
+      ('OTC & Wellness', 0.24, '₹29,960', Colors.blueAccent),
+      ('Personal Care', 0.12, '₹14,980', AppColors.gold),
+      ('Surgical & Medical', 0.06, '₹7,510', Colors.purpleAccent),
+    ];
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: theme.cardColor,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Sales by Category',
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          const SizedBox(height: 14),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(6),
+            child: SizedBox(
+              height: 10,
+              child: Row(
+                children: categories.map((cat) {
+                  return Expanded(
+                    flex: (cat.$2 * 100).toInt(),
+                    child: Container(color: cat.$4),
+                  );
+                }).toList(),
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
+          Column(
+            children: categories.map((cat) {
+              final percentage = (cat.$2 * 100).toStringAsFixed(0);
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 10,
+                      height: 10,
+                      decoration: BoxDecoration(
+                        color: cat.$4,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        cat.$1,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                    Text(
+                      cat.$3,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      '($percentage%)',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: isDark
+                            ? AppColors.darkTextSecondary
+                            : AppColors.lightTextSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            }).toList(),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTopSellingProducts(ThemeData theme, bool isDark) {
+    final products = [
+      ('Paracetamol 500mg', '1,420 Strips sold', '₹28,400', '1'),
+      ('Amoxicillin 250mg', '890 Strips sold', '₹35,600', '2'),
+      ('Vitamin C 500mg Chewable', '650 Packs sold', '₹13,000', '3'),
+      ('Cetirizine 10mg Tablets', '520 Strips sold', '₹7,800', '4'),
+    ];
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: theme.cardColor,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                'Top Performing Items',
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              Text(
+                'Units Sold',
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: isDark
+                      ? AppColors.darkTextSecondary
+                      : AppColors.lightTextSecondary,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          for (int i = 0; i < products.length; i++) ...[
+            Row(
+              children: [
+                Container(
+                  width: 28,
+                  height: 28,
+                  decoration: BoxDecoration(
+                    color: i == 0
+                        ? (isDark
+                        ? AppColors.goldDarkContainer
+                        : AppColors.goldLight)
+                        : (isDark
+                        ? AppColors.darkSurfaceVariant
+                        : AppColors.lightSurfaceVariant),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Center(
+                    child: Text(
+                      products[i].$4,
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 13,
+                        color: i == 0
+                            ? (isDark ? AppColors.goldDark : AppColors.gold)
+                            : (isDark
+                            ? AppColors.darkTextPrimary
+                            : AppColors.lightTextPrimary),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        products[i].$1,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      Text(
+                        products[i].$2,
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: isDark
+                              ? AppColors.darkTextSecondary
+                              : AppColors.lightTextSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Text(
+                  products[i].$3,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    fontWeight: FontWeight.bold,
                   ),
                 ),
               ],
             ),
-          );
-        }),
-      ),
-    );
-  }
-}
-
-class _PaymentDot extends StatelessWidget {
-  const _PaymentDot({required this.index});
-  final int index;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = [
-      Theme.of(context).colorScheme.primary,
-      const Color(0xFF4B81B8),
-      const Color(0xFFA9791F),
-    ];
-    return Container(
-      width: 9,
-      height: 9,
-      decoration: BoxDecoration(color: colors[index], shape: BoxShape.circle),
-    );
-  }
-}
-
-class _InventoryAlert extends StatelessWidget {
-  const _InventoryAlert({
-    required this.label,
-    required this.border,
-    required this.warning,
-    required this.onTap,
-  });
-  final String label;
-  final Color border;
-  final Color warning;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => GestureDetector(
-    onTap: onTap,
-    child: Container(
-      padding: const EdgeInsets.symmetric(vertical: 13),
-      decoration: BoxDecoration(
-        border: Border(top: BorderSide(color: border)),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(label, style: TextStyle(color: warning)),
-          ),
-          const Icon(Icons.chevron_right, size: 20),
+            if (i < products.length - 1) const Divider(height: 18),
+          ],
         ],
       ),
-    ),
-  );
+    );
+  }
+
+  Widget _buildStaffPerformance(ThemeData theme, bool isDark) {
+    final staff = [
+      ('Alex Johnson', 'Pharmacist', '142 Bills Processed', '₹48,900'),
+      ('Sarah Smith', 'Cashier', '118 Bills Processed', '₹36,250'),
+      ('Rahul Kumar', 'Staff', '86 Bills Processed', '₹21,400'),
+    ];
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: theme.cardColor,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Shift & Duty Performance',
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          const SizedBox(height: 12),
+          for (int i = 0; i < staff.length; i++) ...[
+            Row(
+              children: [
+                CircleAvatar(
+                  radius: 18,
+                  backgroundColor: isDark
+                      ? AppColors.primaryDark.withValues(alpha: 0.3)
+                      : AppColors.primaryContainer,
+                  child: Text(
+                    staff[i].$1[0],
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      color: isDark ? AppColors.primaryLight : AppColors.primary,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        staff[i].$1,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      Text(
+                        '${staff[i].$2} • ${staff[i].$3}',
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: isDark
+                              ? AppColors.darkTextSecondary
+                              : AppColors.lightTextSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Text(
+                  staff[i].$4,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ],
+            ),
+            if (i < staff.length - 1) const Divider(height: 18),
+          ],
+        ],
+      ),
+    );
+  }
+
+  void _showExportOptionsBottomSheet() {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final borderColor = isDark ? AppColors.darkBorder : AppColors.lightBorder;
+
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (context) {
+        return Container(
+          decoration: BoxDecoration(
+            color: theme.cardColor,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+            border: Border.all(color: borderColor),
+          ),
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+          child: SafeArea(
+            top: false,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Center(
+                  child: Container(
+                    width: 38,
+                    height: 4,
+                    margin: const EdgeInsets.only(bottom: 20),
+                    decoration: BoxDecoration(
+                      color: borderColor,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                ),
+                Text(
+                  'Export Report Summary',
+                  style: theme.textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  'Select format to generate and download analytics statement.',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: isDark
+                        ? AppColors.darkTextSecondary
+                        : AppColors.lightTextSecondary,
+                  ),
+                ),
+                const SizedBox(height: 18),
+                ListTile(
+                  leading: const Icon(Icons.picture_as_pdf_outlined, color: Colors.redAccent),
+                  title: const Text('Export as PDF Statement'),
+                  subtitle: const Text('Formatted executive report for printing'),
+                  onTap: () {
+                    Navigator.pop(context);
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('Generating PDF report...')),
+                    );
+                  },
+                ),
+                ListTile(
+                  leading: const Icon(Icons.table_chart_outlined, color: Colors.green),
+                  title: const Text('Export as Excel / CSV Sheet'),
+                  subtitle: const Text('Raw transactions and itemized sales data'),
+                  onTap: () {
+                    Navigator.pop(context);
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('Exporting CSV spreadsheet...')),
+                    );
+                  },
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
 }
